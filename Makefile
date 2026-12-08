@@ -1,4 +1,4 @@
-.PHONY: install data baselines train test lint format serve docker load
+.PHONY: install data baselines train test lint format serve docker load mlflow-ui
 
 install:
 	uv sync --all-extras
@@ -14,6 +14,9 @@ train:
 
 test:
 	uv run pytest -q
+
+mlflow-ui:
+	uv run mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db --port 5000
 
 lint:
 	uv run ruff check .

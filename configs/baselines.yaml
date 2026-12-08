@@ -1,0 +1,16 @@
+seed: 42
+models: [random, mostpop, recentpop]
+recentpop_window: 0.1   # most recent 10% of training interactions
+
+data:
+  processed_dir: data/processed
+
+eval:
+  k: 10
+  exclude_seen: true
+  batch_size: 512
+
+mlflow:
+  tracking_uri: sqlite:///mlruns/mlflow.db
+  artifact_location: mlruns/artifacts
+  experiment: rescys-ml1m

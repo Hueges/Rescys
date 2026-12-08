@@ -26,7 +26,7 @@ Extra on top of the bullets: a **Grafana** dashboard over the Prometheus metrics
 | Language | Python 3.11 |
 | Packaging | `pyproject.toml` + `uv` (pip works too) |
 | Modeling | PyTorch, NumPy, pandas |
-| Tracking | MLflow (local file store `./mlruns`) |
+| Tracking | MLflow (local SQLite store `mlruns/mlflow.db`, artifacts in `mlruns/artifacts/`) |
 | Config | YAML configs + `pydantic` models |
 | Serving | FastAPI, Uvicorn, `prometheus_client` |
 | Container | Docker (CPU-only torch), docker-compose (API + Prometheus + Grafana) |
@@ -118,7 +118,7 @@ Each training or evaluation run logs:
 - **artifacts:** best checkpoint (`model.pt`), item mapping, resolved config YAML, and a results table
 - **tags:** model name (`sasrec`, `mostpop`, …) and git commit hash
 
-Baselines are logged as runs in the same experiment, so the MLflow UI shows a direct comparison. To view runs: `mlflow ui --backend-store-uri ./mlruns`.
+Baselines are logged as runs in the same experiment, so the MLflow UI shows a direct comparison. To view runs: `make mlflow-ui` (`mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`). The SQLite store is used because recent MLflow versions deprecate the plain file store.
 
 ## 7. Serving: FastAPI
 
@@ -248,6 +248,7 @@ make data         # download + preprocess ML-1M
 make baselines    # evaluate MostPop / RecentPop / Random -> MLflow
 make train        # train SASRec with configs/sasrec.yaml -> MLflow
 make test         # pytest
+make mlflow-ui    # browse runs at localhost:5000
 make lint         # ruff
 make serve        # uvicorn rescys.serving.app:app --reload
 make docker       # docker compose up --build (api + prometheus + grafana)

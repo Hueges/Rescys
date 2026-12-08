@@ -14,6 +14,7 @@ make data         # download + preprocess ML-1M
 make baselines    # evaluate baselines -> MLflow
 make train        # train SASRec (configs/sasrec.yaml) -> MLflow
 make test         # pytest
+make mlflow-ui    # browse runs at localhost:5000
 make lint         # ruff check + format check
 make serve        # run FastAPI locally
 make docker       # docker compose up --build (api + prometheus + grafana)
@@ -31,7 +32,7 @@ Run a single test file with `pytest tests/test_metrics.py -q`.
 - Item index `0` is **padding**. Real items are `1..N`. Always keep the `item_id ↔ index` mapping next to the model.
 - **Every model is evaluated with the same `evaluate()` function** (full ranking, same masking of seen items). Never write model-specific metric code.
 - Fix seeds (`torch`, `numpy`, `random`) in every training or eval entry point.
-- Every training or eval run logs to MLflow (`./mlruns`) with params, metrics, artifacts and a model-name tag.
+- Every training or eval run logs to MLflow (`mlruns/`, SQLite store) with params, metrics, artifacts and a model-name tag.
 - Monitoring config lives in `monitoring/`. Grafana datasources and dashboards are **provisioned as code**: edit `monitoring/grafana/dashboards/rescys.json`, never only in the UI. When a Prometheus metric is renamed, update the dashboard queries too.
 - Local URLs: API `localhost:8000` (`/docs`, `/metrics`), Prometheus `localhost:9090`, Grafana `localhost:3000`.
 
