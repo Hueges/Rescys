@@ -16,7 +16,10 @@ ML-1M has 6,040 users, 3,416 items and about 1M interactions. The split is leave
 
 SASRec (CE) reaches **6.5× the Recall@10 of the best popularity baseline**. CE beats the paper's sampled-BCE objective by 28% on Recall@10. Best epochs are 110 (CE) and 100 (BCE), chosen by early stopping on valid NDCG@10. Training on an Apple M2 (MPS) takes about 5 s per epoch.
 
-**Serving:** a local load test (4 concurrent clients, CPU, real model) reached about 720 req/s, with client latency p50 5.7 ms and p99 7.5 ms. Mean SASRec forward pass is about 4 ms.
+**Serving** (4 concurrent clients, CPU, real model):
+
+- Bare uvicorn: about 720 req/s, client p50 5.7 ms / p99 7.5 ms.
+- Docker Compose stack on macOS: about 370 req/s, client p50 10.9 ms / p99 20.3 ms.
 
 Every model is scored by the same `evaluate()` function (`src/rescys/evaluation/metrics.py`). Ties count against the model.
 
@@ -59,6 +62,10 @@ cp .env.example .env    # set GRAFANA_ADMIN_PASSWORD
 make docker             # api :8000, prometheus :9090, grafana :3000
 make load               # send traffic for 60 s to fill the dashboard
 ```
+
+Grafana (`localhost:3000`) under `make load`. The datasource and dashboard are provisioned from `monitoring/`:
+
+![Grafana dashboard](docs/grafana-dashboard.png)
 
 ```bash
 curl -s localhost:8000/recommend -H 'content-type: application/json' \

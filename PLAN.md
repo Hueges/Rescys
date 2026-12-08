@@ -268,13 +268,13 @@ make load         # send test traffic to the API (fills Grafana panels)
 
 ## 13. Definition of done
 
-- [ ] `make data && make baselines && make train` reproduces the results from a clean clone.
-- [ ] SASRec clearly beats MostPop on test Recall@10 and NDCG@10 (full ranking).
-- [ ] All runs are visible and comparable in the MLflow UI.
-- [ ] `docker compose up` serves `/recommend`, and Prometheus scrapes latency histograms.
-- [ ] Grafana at `localhost:3000` shows the Rescys dashboard with live latency panels and needs no manual setup.
-- [ ] CI is green: lint, tests and docker build.
-- [ ] The README has a results table filled with the real numbers.
+- [x] `make data && make baselines && make train` reproduces the results from a clean clone.
+- [x] SASRec clearly beats MostPop on test Recall@10 and NDCG@10 (full ranking).
+- [x] All runs are visible and comparable in the MLflow UI.
+- [x] `docker compose up` serves `/recommend`, and Prometheus scrapes latency histograms.
+- [x] Grafana at `localhost:3000` shows the Rescys dashboard with live latency panels and needs no manual setup.
+- [x] CI is green: lint, tests and docker build.
+- [x] The README has a results table filled with the real numbers.
 
 ## 14. Results (fill in)
 
