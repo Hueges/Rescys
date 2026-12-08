@@ -15,10 +15,10 @@ htmlcov/
 .mypy_cache/
 
 # Data, experiments, models
-data/
-mlruns/
-mlartifacts/
-checkpoints/
+/data/
+/mlruns/
+/mlartifacts/
+/checkpoints/
 *.pt
 *.ckpt
 
