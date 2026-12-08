@@ -30,6 +30,7 @@ serve:
 	uv run uvicorn rescys.serving.app:app --reload --port 8000
 
 docker:
+	@test -f .env || (echo 'missing .env: cp .env.example .env' && exit 1)
 	docker compose up --build
 
 load:

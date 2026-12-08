@@ -122,7 +122,7 @@ Baselines are logged as runs in the same experiment, so the MLflow UI shows a di
 
 ## 7. Serving: FastAPI
 
-On startup the service loads the model checkpoint and the item mapping from a path set by an environment variable (`MODEL_PATH`). This can be a local file or an MLflow artifact.
+On startup the service loads a **model bundle** directory set by the `MODEL_DIR` environment variable (default `artifacts/sasrec`). `make train` exports the bundle, and it is also logged to MLflow under `bundle/`. It contains `model.pt` (weights and hparams), `item_map.json`, `popularity.json` (fallback ranking), `movies.json` (titles), `config.yaml` and `metrics.json`.
 
 ### Endpoints
 
@@ -145,7 +145,7 @@ On startup the service loads the model checkpoint and the item mapping from a pa
 
 - Multi-stage `Dockerfile` with a slim Python base and **CPU-only torch wheels**, running as a non-root user.
 - `docker-compose.yml` runs the `api`, `prometheus` and `grafana` services. The Prometheus service scrapes `api:8000/metrics`.
-- The model artifact is mounted as a volume or copied in at build time; this is decided at implementation.
+- The model bundle is **mounted as a read-only volume** (`${MODEL_BUNDLE:-./artifacts/sasrec}:/models`). The image therefore holds only code and dependencies, and a new model needs no rebuild.
 
 ### Grafana
 
