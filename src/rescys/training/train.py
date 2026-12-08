@@ -19,6 +19,7 @@ from rescys.data.dataset import SASRecTrainDataset
 from rescys.data.preprocess import PAD, SequenceData, save_item_map
 from rescys.data.split import leave_one_out
 from rescys.evaluation.metrics import evaluate
+from rescys.models.baselines import MostPop
 from rescys.models.sasrec import SASRec, SASRecNet
 
 
@@ -138,6 +139,13 @@ def export_bundle(result: TrainResult, cfg: SASRecConfig, data: SequenceData) ->
     out.mkdir(parents=True, exist_ok=True)
     result.model.save(out / "model.pt", extra={"best_epoch": result.best_epoch})
     save_item_map(data.item_map, out / "item_map.json")
+    # Popularity ranking on the training split, used by the API for cold-start fallback.
+    train = leave_one_out(data.sequences).train
+    popularity = MostPop(data.num_items).fit(train).popularity
+    ranking = [int(i) for i in torch.argsort(popularity, descending=True, stable=True) if i != PAD]
+    (out / "popularity.json").write_text(
+        json.dumps({"ranking": ranking, "counts": [float(popularity[i]) for i in ranking]})
+    )
     movies = Path(cfg.data.processed_dir) / "movies.json"
     if movies.exists():
         shutil.copy(movies, out / "movies.json")

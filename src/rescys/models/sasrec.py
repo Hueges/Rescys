@@ -132,7 +132,7 @@ class SASRec(Recommender):
         self.device = torch.device(device)
         self.net.to(self.device)
 
-    @torch.inference_mode()
+    @torch.no_grad()  # not inference_mode: callers may edit the returned scores in place
     def score(self, histories: list[list[int]]) -> torch.Tensor:
         self.net.eval()
         seq = pad_left(histories, self.net.max_len).to(self.device)

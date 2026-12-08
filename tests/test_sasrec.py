@@ -112,3 +112,23 @@ def test_tiny_model_learns_toy_pattern(toy_data, loss):
     result = train_sasrec(cfg, toy_data)
     # chance level is 5/40 = 0.125
     assert result.test["recall_5"] > 0.8
+
+
+def test_exported_bundle_loads_in_predictor(toy_data, tmp_path):
+    from rescys.serving.predictor import Predictor
+    from rescys.training.train import export_bundle
+
+    cfg = SASRecConfig.model_validate(
+        {
+            "output_dir": str(tmp_path / "bundle"),
+            "model": {"max_len": 10, "hidden": 8, "blocks": 1},
+            "train": {"epochs": 1, "device": "cpu"},
+        }
+    )
+    result = train_sasrec(cfg, toy_data)
+    out = export_bundle(result, cfg, toy_data)
+    for name in ("model.pt", "item_map.json", "popularity.json", "config.yaml", "metrics.json"):
+        assert (out / name).exists()
+    rec = Predictor.from_dir(out).recommend([101, 102], k=5)
+    assert len(rec.movie_ids) == 5
+    assert not {101, 102} & set(rec.movie_ids)
