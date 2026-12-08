@@ -1,6 +1,6 @@
 # SASRec on ML-1M. Model hyperparameters follow the paper's ML-1M settings.
 seed: 42
-run_name: sasrec-bce
+run_name: sasrec-ce
 output_dir: artifacts/sasrec
 
 data:
@@ -14,7 +14,7 @@ model:
   dropout: 0.2
 
 train:
-  loss: bce          # bce (paper: 1 sampled negative per position) | ce (full softmax)
+  loss: ce           # ce (full softmax, best on valid) | bce (paper: 1 sampled negative per position)
   lr: 0.001
   betas: [0.9, 0.98]
   weight_decay: 0.0

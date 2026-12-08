@@ -1,4 +1,4 @@
-.PHONY: install data baselines train test lint format serve docker load mlflow-ui
+.PHONY: install data baselines train train-bce test lint format serve docker load mlflow-ui
 
 install:
 	uv sync --all-extras
@@ -11,6 +11,9 @@ baselines:
 
 train:
 	uv run python scripts/train.py --config configs/sasrec.yaml
+
+train-bce:
+	uv run python scripts/train.py --config configs/sasrec.yaml --loss bce --run-name sasrec-bce --output-dir artifacts/sasrec-bce
 
 test:
 	uv run pytest -q

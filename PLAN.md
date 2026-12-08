@@ -280,19 +280,19 @@ make load         # send test traffic to the API (fills Grafana panels)
 
 | Model | Recall@10 | NDCG@10 | Notes |
 |---|---|---|---|
-| Random | | | |
-| MostPop | | | |
-| RecentPop | | | |
-| SASRec (BCE) | | | |
-| SASRec (CE) | | | |
+| Random | 0.0043 | 0.0019 | |
+| MostPop | 0.0369 | 0.0180 | |
+| RecentPop | 0.0467 | 0.0224 | window = last 10% of train interactions |
+| SASRec (BCE) | 0.2373 | 0.1278 | best epoch 100 |
+| SASRec (CE) | **0.3030** | **0.1716** | best epoch 110; headline and served model |
 
 *Full ranking over all items, leave-one-out, test split, seen items excluded.*
 
 ## 15. Open decisions
 
 - Should the final headline number use BCE (faithful to the paper) or CE (usually better)?
-  - Current plan: report both and headline the better one.
+  - **Decided:** both are reported. CE is the headline and the served model because it is better on valid. `make train` defaults to CE, and `make train-bce` runs the paper setup.
 - Should the serving model come from the MLflow Model Registry or a plain checkpoint path?
-  - Current plan: a plain path for simplicity, with the registry as a stretch goal.
+  - **Decided:** a bundle directory (`MODEL_DIR`). The bundle is also logged to MLflow under `bundle/`. The registry is a stretch goal.
 - Should seen items be excluded during evaluation?
   - Current plan: yes, applied the same way for every model.

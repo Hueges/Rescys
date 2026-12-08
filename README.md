@@ -6,7 +6,17 @@ Next-movie recommendation on **MovieLens-1M** with a **SASRec** transformer (PyT
 
 ML-1M has 6,040 users, 3,416 items and about 1M interactions. The split is leave-one-out. Ranking is over **all items** (no sampled negatives), and items the user has already seen are excluded. Numbers below are on the test split.
 
-<!-- RESULTS -->
+| Model | Recall@10 | NDCG@10 |
+|---|---|---|
+| Random | 0.0043 | 0.0019 |
+| MostPop | 0.0369 | 0.0180 |
+| RecentPop (last 10% of train) | 0.0467 | 0.0224 |
+| SASRec, BCE loss (paper setup) | 0.2373 | 0.1278 |
+| **SASRec, full-softmax CE** | **0.3030** | **0.1716** |
+
+SASRec (CE) reaches **6.5× the Recall@10 of the best popularity baseline**. CE beats the paper's sampled-BCE objective by 28% on Recall@10. Best epochs are 110 (CE) and 100 (BCE), chosen by early stopping on valid NDCG@10. Training on an Apple M2 (MPS) takes about 5 s per epoch.
+
+**Serving:** a local load test (4 concurrent clients, CPU, real model) reached about 720 req/s, with client latency p50 5.7 ms and p99 7.5 ms. Mean SASRec forward pass is about 4 ms.
 
 Every model is scored by the same `evaluate()` function (`src/rescys/evaluation/metrics.py`). Ties count against the model.
 
