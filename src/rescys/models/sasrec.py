@@ -2,8 +2,12 @@
 
 Implementation notes:
 - sequences are LEFT-padded with 0 to ``max_len``; the most recent item is the last column
-- positions are counted from the end of the sequence (last item = position 0), so a
-  user's representation does not depend on how much padding precedes the history
+- positions are counted from the end of the padded window (last column = position 0).
+  With a fixed ``max_len`` this is equivalent to the reference implementation's
+  absolute positions; it also makes the output independent of extra left padding.
+  In training, the hidden state at column j (position L-1-j) predicts item j+1; at
+  serving, the current item always sits in the last column (position 0), exactly as
+  the last training input does.
 - attention is causal and never attends to padding keys; padding outputs are zeroed
 - item scores are dot products with the (shared) item embedding table
 """

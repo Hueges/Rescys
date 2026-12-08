@@ -101,3 +101,116 @@ def test_metrics_expose_latency_histograms(client):
     assert "model_inference_duration_seconds_count" in text
     assert "recommend_requests_total" in text
     assert "recommend_fallback_total" in text
+
+
+# --- review additions -------------------------------------------------------
+
+
+@pytest.fixture
+def shuffled_predictor():
+    """Item map that is NOT an offset of the index, so id<->index mix-ups show up."""
+    torch.manual_seed(1)
+    net = SASRecNet(num_items=20, max_len=8, hidden=16, blocks=1, heads=1, dropout=0.0)
+    movie_ids = [7, 3, 501, 42, 9000, 12, 88, 1, 66, 250, 31, 4, 777, 15, 2, 999, 60, 5, 314, 8]
+    item_map = {m: idx for idx, m in enumerate(movie_ids, start=1)}
+    return Predictor(SASRec(net), item_map, popularity=list(range(1, 21)))
+
+
+def test_recommend_maps_ids_to_indices_and_back(shuffled_predictor):
+    p = shuffled_predictor
+    history = [501, 9000, 4]
+    rec = p.recommend(history, k=5)
+    idx_hist = [p.item_map[m] for m in history]
+    logits = p.model.score([idx_hist])[0]
+    logits[0] = float("-inf")
+    logits[idx_hist] = float("-inf")
+    top = torch.topk(logits, 5)
+    assert rec.movie_ids == [p.index_to_item[i] for i in top.indices.tolist()]
+    assert rec.scores == pytest.approx(top.values.tolist())
+
+
+def test_fallback_maps_popularity_indices_to_movie_ids(shuffled_predictor):
+    rec = shuffled_predictor.recommend([], k=3)
+    assert rec.fallback is True
+    assert rec.movie_ids == [7, 3, 501]  # indices 1, 2, 3
+
+
+def test_duplicate_history_items_are_excluded_once(client):
+    r = client.post("/recommend", json={"history": [1001, 1001, 1002, 1001], "k": 100})
+    ids = [it["movie_id"] for it in r.json()["items"]]
+    assert len(ids) == 18 == len(set(ids))
+    assert not {1001, 1002} & set(ids)
+
+
+def test_duplicate_unknown_ids_reported_once_sorted(client):
+    r = client.post("/recommend", json={"history": [77, 5, 77, 1001], "k": 2})
+    assert r.json()["unknown_ids"] == [5, 77]
+
+
+def test_history_longer_than_max_len_uses_last_items_but_excludes_all(bundle):
+    p = Predictor.from_dir(bundle)
+    history = [1000 + i for i in range(1, 16)]  # 15 items, max_len 8
+    rec = p.recommend(history, k=100)
+    assert sorted(rec.movie_ids) == [1000 + i for i in range(16, 21)]
+    short = p.recommend(history[-8:], k=100, exclude_seen=False)
+    full = p.recommend(history, k=100, exclude_seen=False)
+    assert full.movie_ids == short.movie_ids  # the model only sees the last 8 items
+
+
+def test_all_items_seen_returns_empty_list(client):
+    r = client.post("/recommend", json={"history": [1000 + i for i in range(1, 21)], "k": 10})
+    assert r.status_code == 200
+    assert r.json()["items"] == []
+    assert r.json()["fallback"] is False
+
+
+def test_fallback_k_larger_than_catalog(client):
+    r = client.post("/recommend", json={"history": [], "k": 100})
+    ids = [it["movie_id"] for it in r.json()["items"]]
+    assert ids == [1000 + i for i in range(20, 0, -1)]
+
+
+def test_history_over_max_length_is_rejected(client):
+    assert client.post("/recommend", json={"history": [1001] * 1001}).status_code == 422
+
+
+def _count(text, labels):
+    for line in text.splitlines():
+        if line.startswith(f"http_request_duration_seconds_count{{{labels}}}"):
+            return float(line.rsplit(" ", 1)[1])
+    return 0.0
+
+
+def test_latency_histogram_labels_match_dashboard_queries(client):
+    before = client.get("/metrics").text
+    client.post("/recommend", json={"history": [1], "k": 0})
+    client.get("/does-not-exist")
+    after = client.get("/metrics").text
+    bad = 'endpoint="/recommend",method="POST",status="422"'
+    missing = 'endpoint="unmatched",method="GET",status="404"'
+    assert _count(after, bad) == _count(before, bad) + 1
+    assert _count(after, missing) == _count(before, missing) + 1
+
+
+def test_fallback_counter_increments_only_on_fallback(client):
+    def value(name):
+        for line in client.get("/metrics").text.splitlines():
+            if line.startswith(name + " "):
+                return float(line.split()[1])
+        return 0.0
+
+    req0, fb0 = value("recommend_requests_total"), value("recommend_fallback_total")
+    client.post("/recommend", json={"history": [1001], "k": 1})
+    client.post("/recommend", json={"history": [], "k": 1})
+    client.post("/recommend", json={"history": [1], "k": 0})  # 422, not counted
+    assert value("recommend_requests_total") == req0 + 2
+    assert value("recommend_fallback_total") == fb0 + 1
+
+
+def test_health_reports_loading_without_model():
+    # no `with`: the lifespan (which loads MODEL_DIR) is not run
+    c = TestClient(create_app(None))
+    r = c.get("/health")
+    assert r.status_code == 503
+    assert r.json()["model_loaded"] is False
+    assert c.post("/recommend", json={"history": [1]}).status_code == 503

@@ -26,6 +26,7 @@ htmlcov/
 # Secrets / local
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
 .claude/reviews/
 

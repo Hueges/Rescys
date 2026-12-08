@@ -1,7 +1,8 @@
 """Leave-one-out ranking metrics with full ranking over all items.
 
 Ranks are 1-based. Ties are broken pessimistically: items scoring equal to the
-target count as ranked above it, so a constant scorer cannot get lucky.
+target count as ranked above it, so a constant scorer cannot get lucky. NaN scores
+are treated as ``-inf``.
 """
 
 from __future__ import annotations
@@ -22,7 +23,9 @@ def target_ranks(
     ``exclude`` lists, per row, items to drop from the ranking (e.g. the user's history).
     The target itself is never excluded.
     """
-    scores = scores.detach().to(torch.float32).clone()
+    # NaN never compares equal/greater, which would make a NaN target look like rank 0.
+    # Treat NaN as the worst possible score so a diverged model gets the worst rank.
+    scores = torch.nan_to_num(scores.detach().to(torch.float32), nan=float("-inf"))
     batch = torch.arange(scores.size(0))
     target_scores = scores[batch, targets].clone()
 

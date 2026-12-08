@@ -132,3 +132,50 @@ def test_exported_bundle_loads_in_predictor(toy_data, tmp_path):
     rec = Predictor.from_dir(out).recommend([101, 102], k=5)
     assert len(rec.movie_ids) == 5
     assert not {101, 102} & set(rec.movie_ids)
+
+
+# --- review additions -------------------------------------------------------
+
+
+def test_scores_do_not_depend_on_batch_composition(tiny_net):
+    # tiny_net has 2 heads: also checks the per-head ordering of the [B*heads, L, L] mask
+    model = SASRec(tiny_net)
+    alone = model.score([[3, 4, 5]])
+    batched = model.score([[3, 4, 5], [1, 2, 6, 7, 8, 9, 10, 11], []])
+    assert torch.allclose(alone[0], batched[0], atol=1e-5)
+
+
+def test_score_switches_to_eval_mode_so_dropout_is_off():
+    torch.manual_seed(0)
+    from rescys.models.sasrec import SASRecNet
+
+    net = SASRecNet(num_items=20, max_len=8, hidden=16, blocks=1, heads=1, dropout=0.5).train()
+    model = SASRec(net)
+    assert torch.equal(model.score([[1, 2, 3]]), model.score([[1, 2, 3]]))
+
+
+def test_score_uses_only_last_max_len_items(tiny_net):
+    model = SASRec(tiny_net)
+    long = list(range(1, 16))  # 15 items, max_len 8
+    assert torch.allclose(model.score([long]), model.score([long[-8:]]))
+
+
+def test_train_dataset_truncation_keeps_input_and_target_aligned():
+    seq = list(range(1, 13))
+    ds = SASRecTrainDataset({1: seq}, num_items=20, max_len=5, seed=0)
+    ex = ds[0]
+    assert ex["input"].tolist() == [7, 8, 9, 10, 11]
+    assert ex["target"].tolist() == [8, 9, 10, 11, 12]
+    assert not set(ex["negative"].tolist()) & (set(seq) | {PAD})
+
+
+def test_bce_negatives_never_equal_positive_or_padding_over_many_draws():
+    train = {u: [((u + t) % 6) + 1 for t in range(5)] for u in range(1, 30)}
+    ds = SASRecTrainDataset(train, num_items=8, max_len=6, seed=1)
+    for _ in range(5):
+        for i in range(len(ds)):
+            ex = ds[i]
+            real = ex["target"] != PAD
+            assert (ex["negative"][real] != ex["target"][real]).all()
+            assert (ex["negative"][real] != PAD).all()
+            assert (ex["negative"][~real] == PAD).all()

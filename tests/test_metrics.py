@@ -82,3 +82,30 @@ def test_evaluate_rejects_wrong_score_shape():
 
     with pytest.raises(ValueError):
         evaluate(Bad([0.0, 1.0, 2.0]), EvalSet([1], [[1]], [2]))
+
+
+# --- review additions -------------------------------------------------------
+
+
+def test_nan_target_score_is_never_a_hit():
+    # Regression: a NaN target score used to yield rank 0 (NaN != NaN) -> hit with NDCG=inf.
+    # NaN is now treated as -inf, i.e. the worst rank (catalog of 20 items > k=10).
+    scores = torch.full((1, 21), float("nan"))
+    ranks = target_ranks(scores, torch.tensor([2]))
+    assert ranks.item() > 10
+
+
+def test_diverged_model_does_not_report_perfect_metrics():
+    # A model whose weights went NaN must not look perfect: early stopping would keep it as best.
+    model = FixedScorer([float("nan")] * 21)  # 20 items, so the worst rank is beyond k=10
+    out = evaluate(model, EvalSet([1, 2], [[1], [2]], [3, 4]), k=10)
+    assert math.isfinite(out["ndcg_10"])
+    assert out["recall_10"] == 0.0
+
+
+def test_target_rank_hand_computed_with_mask_padding_and_ties():
+    # items 1..6; history {1, 4} masked; padding column high; item 5 ties with target 3
+    scores = torch.tensor([[9.0, 8.0, 7.0, 5.0, 6.0, 5.0, 1.0]])
+    rank = target_ranks(scores, torch.tensor([3]), exclude=[[1, 4]])
+    # remaining above-or-equal: item 2 (7.0) higher, item 5 (5.0) tie -> rank 3
+    assert rank.tolist() == [3]
