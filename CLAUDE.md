@@ -44,7 +44,9 @@ Run a single test file with `pytest tests/test_metrics.py -q`.
 
 ## Agents
 
-- `test-reviewer` (`.claude/agents/test-reviewer.md`) reviews code and writes tests. It may only change files in `tests/`. Use it after each feature is implemented.
+- `test-reviewer` (`.claude/agents/test-reviewer.md`) reviews code and writes tests. It may only change files in `tests/`, plus its report.
+- **When to use it:** not after every feature. Run it once all milestones are implemented. From then on, run it whenever the user asks.
+- The user may run it in a separate terminal (`claude --agent test-reviewer`). Its latest report is always in `.claude/reviews/latest.md` (gitignored). Read that file and `git status` / `git diff tests/` to see what it found and changed.
 
 ## Testing rules
 
