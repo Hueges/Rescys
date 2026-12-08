@@ -1,0 +1,35 @@
+# SASRec on ML-1M. Model hyperparameters follow the paper's ML-1M settings.
+seed: 42
+run_name: sasrec-bce
+output_dir: artifacts/sasrec
+
+data:
+  processed_dir: data/processed
+
+model:
+  max_len: 200
+  hidden: 50
+  blocks: 2
+  heads: 1
+  dropout: 0.2
+
+train:
+  loss: bce          # bce (paper: 1 sampled negative per position) | ce (full softmax)
+  lr: 0.001
+  betas: [0.9, 0.98]
+  weight_decay: 0.0
+  batch_size: 128
+  epochs: 200
+  eval_every: 5
+  patience: 4        # evaluations without valid NDCG@10 improvement
+  device: auto       # auto | cpu | cuda | mps
+
+eval:
+  k: 10
+  exclude_seen: true
+  batch_size: 512
+
+mlflow:
+  tracking_uri: sqlite:///mlruns/mlflow.db
+  artifact_location: mlruns/artifacts
+  experiment: rescys-ml1m
